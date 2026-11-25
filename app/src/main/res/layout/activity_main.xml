@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/activity_main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -7,10 +8,14 @@
     android:background="#101820">
 
     <LinearLayout
+        android:id="@+id/topBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="56dp"
-        android:padding="5dp"
+        android:minHeight="42dp"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:background="#19232D">
@@ -19,109 +24,115 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical"
-            android:paddingStart="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
             android:paddingEnd="6dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="SAP ALCAST • 2026"
-                android:textStyle="bold"
-                android:textSize="17sp"
-                android:textColor="#FFFFFF" />
+                android:text="SAP ALCAST"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/txtVersionBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginTop="2dp">
-
-                <!-- Indicador de Bateria -->
-                <TextView
-                    android:id="@+id/txtBattery"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="🔋 --%"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:textColor="#A0B0C0"
-                    android:paddingEnd="12dp" />
-
-                <!-- Indicador de Wi-Fi -->
-                <TextView
-                    android:id="@+id/txtWifi"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="📶 Wi-Fi"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:textColor="#4CAF50" />
-            </LinearLayout>
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_version_badge"
+                android:paddingStart="7dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="7dp"
+                android:paddingBottom="2dp"
+                android:text="v3.9"
+                android:textColor="@color/sap_green_border"
+                android:textSize="10sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnReload"
             style="@style/ColetorTab"
-            android:layout_width="52dp"
-            android:layout_height="44dp"
-            android:text="⟳"
-            android:textSize="22sp"
-            android:backgroundTint="#2B3846"
-            android:textColor="#FFFFFF"
-            android:contentDescription="Recarregar SAP" />
+            android:layout_width="46dp"
+            android:layout_height="38dp"
+            android:minHeight="38dp"
+            android:contentDescription="Recarregar SAP"
+            app:icon="@drawable/ic_refresh"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="20dp"
+            app:iconTint="#FFFFFF" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnMenu"
             style="@style/ColetorTab"
-            android:layout_width="52dp"
-            android:layout_height="44dp"
-            android:text="☰"
-            android:textSize="22sp"
-            android:backgroundTint="#2B3846"
-            android:textColor="#FFFFFF"
-            android:contentDescription="Abrir menu" />
+            android:layout_width="46dp"
+            android:layout_height="38dp"
+            android:minHeight="38dp"
+            android:contentDescription="Abrir menu"
+            app:icon="@drawable/ic_menu"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="20dp"
+            app:iconTint="#FFFFFF" />
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/tabBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:paddingStart="4dp"
         android:paddingEnd="4dp"
-        android:paddingTop="2dp"
-        android:paddingBottom="4dp"
+        android:paddingTop="0dp"
+        android:paddingBottom="3dp"
         android:background="#151E27">
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTab1"
             style="@style/ColetorTab"
             android:layout_width="0dp"
-            android:layout_height="44dp"
+            android:layout_height="38dp"
+            android:minHeight="38dp"
             android:layout_weight="1"
             android:text="@string/tab_1"
-            android:textSize="14sp"
-            android:backgroundTint="#23884A"
-            android:textColor="#FFFFFF" />
+            android:textSize="13sp"
+            app:backgroundTint="@color/tab_active_bg"
+            app:strokeColor="@color/tab_active_stroke"
+            app:strokeWidth="2dp"
+            app:rippleColor="@color/btn_ripple_green"
+            android:textColor="@color/tab_active_text" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTab2"
             style="@style/ColetorTab"
             android:layout_width="0dp"
-            android:layout_height="44dp"
+            android:layout_height="38dp"
+            android:minHeight="38dp"
             android:layout_weight="1"
             android:text="@string/tab_2"
-            android:textSize="14sp"
-            android:backgroundTint="#253240"
-            android:textColor="#90A4AE" />
+            android:textSize="13sp"
+            app:backgroundTint="@color/tab_inactive_bg"
+            app:strokeColor="@color/tab_inactive_stroke"
+            app:strokeWidth="1dp"
+            app:rippleColor="@color/btn_ripple_green"
+            android:textColor="@color/tab_inactive_text" />
     </LinearLayout>
 
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#2B3846" />
+
     <FrameLayout
+        android:id="@+id/webViewContainer"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="#FFFFFF">
+        android:background="#F2F5F9">
 
         <WebView
             android:id="@+id/sapWebView1"
@@ -141,79 +152,202 @@
             android:layout_width="match_parent"
             android:layout_height="4dp"
             android:layout_gravity="top"
+            android:background="#19232D"
             android:indeterminate="true"
+            android:indeterminateTint="@color/sap_green_border"
             android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/errorPanel"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:orientation="vertical"
+            android:layout_height="match_parent"
             android:gravity="center"
+            android:orientation="vertical"
             android:padding="20dp"
             android:visibility="gone"
-            android:background="#F7F8FA">
+            android:background="#F2F5F9">
 
-            <TextView
-                android:id="@+id/errorText"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Não foi possível carregar o SAP."
-                android:textColor="#263747"
-                android:textSize="17sp"
-                android:gravity="center"
-                android:padding="10dp" />
+                app:cardBackgroundColor="#FFFFFF"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="3dp"
+                app:strokeColor="#CFD9E3"
+                app:strokeWidth="1dp">
 
-            <Button
-                android:id="@+id/btnRetry"
-                style="@style/ColetorAction"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="TENTAR NOVAMENTE"
-                android:backgroundTint="#23884A" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:padding="22dp">
+
+                    <FrameLayout
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:layout_marginBottom="14dp"
+                        android:background="@drawable/bg_error_badge">
+
+                        <ImageView
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Aviso de conexão"
+                            android:src="@drawable/ic_error_cloud" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="Falha na conexão com o SAP"
+                        android:textColor="#101820"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/errorText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginBottom="18dp"
+                        android:gravity="center"
+                        android:lineSpacingExtra="2dp"
+                        android:text="Não foi possível carregar o SAP."
+                        android:textColor="#475A6E"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRetry"
+                        style="@style/ColetorAction"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:minHeight="48dp"
+                        android:text="TENTAR NOVAMENTE"
+                        app:cornerRadius="12dp"
+                        app:rippleColor="@color/btn_ripple_green"
+                        app:strokeColor="@color/sap_green_border"
+                        app:strokeWidth="2dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRestartSap"
+                        style="@style/ColetorAction"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="8dp"
+                        android:minHeight="48dp"
+                        android:text="REABRIR SAP DO INÍCIO"
+                        app:cornerRadius="12dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </FrameLayout>
 
-    <TextView
-        android:id="@+id/txtStatus"
+    <LinearLayout
+        android:id="@+id/statusBarContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="30dp"
+        android:minHeight="28dp"
+        android:background="@color/status_bar_bg"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="12dp"
+        android:paddingTop="5dp"
         android:paddingEnd="12dp"
-        android:paddingTop="6dp"
-        android:paddingBottom="6dp"
-        android:text="SAP • Conectando..."
-        android:textSize="12sp"
-        android:textColor="#294154"
-        android:background="#E9EEF2" />
+        android:paddingBottom="5dp">
+
+        <View
+            android:id="@+id/statusDot"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_status_dot"
+            android:backgroundTint="@color/status_loading" />
+
+        <TextView
+            android:id="@+id/txtStatus"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="SAP • Conectando..."
+            android:textColor="@color/status_bar_text"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#2B3846" />
 
     <LinearLayout
+        android:id="@+id/bottomBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="76dp"
+        android:minHeight="54dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="6dp"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp"
         android:background="#19232D">
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnVoltar"
             style="@style/ColetorAction"
             android:layout_width="0dp"
             android:layout_weight="1"
-            android:layout_height="62dp"
-            android:text="◀  VOLTAR"
-            android:backgroundTint="#45515E" />
+            android:layout_height="46dp"
+            android:minHeight="46dp"
+            android:text="VOLTAR"
+            android:textSize="13sp"
+            app:icon="@drawable/ic_arrow_back"
+            app:iconGravity="textStart"
+            app:iconPadding="6dp"
+            app:iconSize="18dp"
+            app:iconTint="#FFFFFF" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnF4"
+            style="@style/ColetorAction"
+            android:layout_width="72dp"
+            android:layout_height="46dp"
+            android:minHeight="46dp"
+            android:text="F4"
+            android:textSize="13sp"
+            android:contentDescription="Acionar tecla F4 no SAP" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnF9"
+            style="@style/ColetorAction"
+            android:layout_width="56dp"
+            android:layout_height="46dp"
+            android:minHeight="46dp"
+            android:text="F9"
+            android:textSize="13sp"
+            android:visibility="gone"
+            android:contentDescription="Acionar tecla F9 no SAP" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnConfirmar"
             style="@style/ColetorAction"
             android:layout_width="0dp"
             android:layout_weight="1"
-            android:layout_height="62dp"
-            android:text="✓  CONFIRMAR"
-            android:backgroundTint="#23884A" />
+            android:layout_height="46dp"
+            android:minHeight="46dp"
+            android:text="CONFIRMAR"
+            android:textSize="13sp"
+            app:icon="@drawable/ic_check"
+            app:iconGravity="textStart"
+            app:iconPadding="6dp"
+            app:iconSize="18dp"
+            app:iconTint="#FFFFFF"
+            app:strokeColor="@color/sap_green_border"
+            app:strokeWidth="2dp"
+            app:rippleColor="@color/btn_ripple_green" />
     </LinearLayout>
 </LinearLayout>

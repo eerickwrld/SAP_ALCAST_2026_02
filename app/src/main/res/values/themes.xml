@@ -7,24 +7,81 @@
     </style>
     <style name="Theme.SAP" parent="Base.Theme.SAP" />
     <style name="ColetorTab" parent="Widget.MaterialComponents.Button">
-        <item name="android:layout_height">52dp</item>
-        <item name="android:minHeight">52dp</item>
-        <item name="android:layout_margin">3dp</item>
+        <item name="android:layout_height">38dp</item>
+        <item name="android:minHeight">38dp</item>
+        <item name="android:layout_margin">2dp</item>
         <item name="android:padding">2dp</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">15sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">#FFFFFF</item>
-        <item name="backgroundTint">#3D4C5B</item>
-        <item name="cornerRadius">10dp</item>
+        <item name="backgroundTint">@color/btn_surface</item>
+        <item name="strokeColor">@color/btn_stroke_subtle</item>
+        <item name="strokeWidth">1.5dp</item>
+        <item name="rippleColor">@color/btn_ripple</item>
+        <item name="cornerRadius">12dp</item>
     </style>
     <style name="ColetorAction" parent="Widget.MaterialComponents.Button">
-        <item name="android:layout_height">58dp</item>
-        <item name="android:minHeight">58dp</item>
-        <item name="android:layout_margin">3dp</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:layout_marginLeft">3dp</item>
+        <item name="android:layout_marginRight">3dp</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:layout_marginBottom">2dp</item>
         <item name="android:padding">2dp</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">14sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">#FFFFFF</item>
-        <item name="cornerRadius">10dp</item>
+        <item name="backgroundTint">@color/btn_surface</item>
+        <item name="strokeColor">@color/btn_stroke_subtle</item>
+        <item name="strokeWidth">1.5dp</item>
+        <item name="rippleColor">@color/btn_ripple</item>
+        <item name="cornerRadius">12dp</item>
+    </style>
+
+    <style name="ThemeOverlay.AppAR.DarkDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorPrimary">@color/sap_green_border</item>
+        <item name="colorSurface">#19232D</item>
+        <item name="colorSurfaceContainerHigh">#19232D</item>
+        <item name="colorOnSurface">#FFFFFF</item>
+        <item name="colorOnSurfaceVariant">#B8C7D4</item>
+        <item name="colorControlActivated">@color/sap_green_border</item>
+        <item name="colorControlNormal">#8FA3B5</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+        <item name="android:textColorSecondary">#B8C7D4</item>
+        <item name="android:textColorAlertDialogListItem">#FFFFFF</item>
+        <item name="alertDialogStyle">@style/AppAR.AlertDialog</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/AppAR.AlertDialog.Title</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/AppAR.AlertDialog.Body</item>
+        <item name="buttonBarPositiveButtonStyle">@style/AppAR.DialogButton.Positive</item>
+        <item name="buttonBarNegativeButtonStyle">@style/AppAR.DialogButton.Negative</item>
+    </style>
+
+    <style name="AppAR.AlertDialog" parent="MaterialAlertDialog.Material3">
+        <item name="backgroundTint">#19232D</item>
+        <item name="shapeAppearance">@style/AppAR.DialogShape</item>
+    </style>
+
+    <style name="AppAR.DialogShape" parent="ShapeAppearance.Material3.MediumComponent">
+        <item name="cornerSize">18dp</item>
+    </style>
+
+    <style name="AppAR.AlertDialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="AppAR.AlertDialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
+        <item name="android:textColor">#C9D5E0</item>
+    </style>
+
+    <style name="AppAR.DialogButton.Positive" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/sap_green_border</item>
+        <item name="android:textStyle">bold</item>
+        <item name="rippleColor">@color/btn_ripple_green</item>
+    </style>
+
+    <style name="AppAR.DialogButton.Negative" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">#A8BACB</item>
+        <item name="rippleColor">@color/btn_ripple</item>
     </style>
 </resources>

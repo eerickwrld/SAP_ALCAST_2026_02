@@ -10,9 +10,14 @@ class PreferencesRepository(context: Context) {
         get() = prefs.getInt(KEY_TEXT_SCALE, DEFAULT_SCALE)
         set(value) = prefs.edit { putInt(KEY_TEXT_SCALE, value) }
 
+    var showF9Button: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_F9_BUTTON, false)
+        set(value) = prefs.edit { putBoolean(KEY_SHOW_F9_BUTTON, value) }
+
     companion object {
         private const val PREFS_NAME = "appar_interface"
         private const val KEY_TEXT_SCALE = "text_scale"
+        private const val KEY_SHOW_F9_BUTTON = "show_f9_button"
         const val DEFAULT_SCALE = 160
         val AVAILABLE_SCALES = intArrayOf(85, 100, 120, 140, 160, 180, 200)
         val SCALE_LABELS = arrayOf(

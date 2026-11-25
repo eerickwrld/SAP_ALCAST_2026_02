@@ -1,42 +1,94 @@
 package com.example.appar.ui
 
 import android.content.Context
-import androidx.appcompat.app.AlertDialog
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.view.LayoutInflater
+import android.widget.ImageView
+import androidx.core.content.ContextCompat
+import androidx.core.widget.ImageViewCompat
+import com.example.appar.R
 import com.example.appar.data.PreferencesRepository
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
 
 class AppDialogs(private val context: Context) {
 
     interface MenuCallback {
         fun onReload()
         fun onChangeScale()
+        fun onToggleF9(enabled: Boolean)
         fun onReturnToStart()
         fun onCheckUpdates()
         fun onShowAbout()
         fun onLogoffRequested()
     }
 
-    fun showMainMenu(callback: MenuCallback) {
-        val options = arrayOf(
-            "Recarregar SAP",
-            "Tamanho dos textos",
-            "Voltar ao início",
-            "Verificar Atualizações",
-            "Sobre o Aplicativo",
-            "Logoff"
-        )
-        AlertDialog.Builder(context)
-            .setTitle("SAP ALCAST • Menu")
-            .setItems(options) { _, index ->
-                when (index) {
-                    0 -> callback.onReload()
-                    1 -> callback.onChangeScale()
-                    2 -> callback.onReturnToStart()
-                    3 -> callback.onCheckUpdates()
-                    4 -> callback.onShowAbout()
-                    5 -> callback.onLogoffRequested()
-                }
+    fun showMainMenu(
+        callback: MenuCallback,
+        currentScale: Int? = null,
+        isF9Enabled: Boolean = false
+    ) {
+        val dialog = BottomSheetDialog(context)
+        val view = LayoutInflater.from(context).inflate(R.layout.bottom_sheet_menu, null)
+        dialog.setContentView(view)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        (view.parent as? android.view.View)?.setBackgroundColor(Color.TRANSPARENT)
+
+        view.findViewById<MaterialButton>(R.id.menuBtnReload).setOnClickListener {
+            dialog.dismiss()
+            callback.onReload()
+        }
+        val scaleButton = view.findViewById<MaterialButton>(R.id.menuBtnScale)
+        if (currentScale != null) {
+            scaleButton.text = "Tamanho dos textos • $currentScale%"
+        }
+        scaleButton.setOnClickListener {
+            dialog.dismiss()
+            callback.onChangeScale()
+        }
+
+        val f9Card = view.findViewById<MaterialCardView>(R.id.menuCardF9Toggle)
+        val f9Switch = view.findViewById<MaterialSwitch>(R.id.menuSwitchF9)
+        val f9Icon = view.findViewById<ImageView>(R.id.menuIconF9)
+        val syncF9Visual: (Boolean) -> Unit = { enabled ->
+            f9Switch.isChecked = enabled
+            val tintColor = if (enabled) {
+                ContextCompat.getColor(context, R.color.sap_green_border)
+            } else {
+                Color.parseColor("#8FA3B5")
             }
-            .show()
+            ImageViewCompat.setImageTintList(f9Icon, ColorStateList.valueOf(tintColor))
+        }
+        syncF9Visual(isF9Enabled)
+        f9Card.setOnClickListener {
+            val newState = !f9Switch.isChecked
+            syncF9Visual(newState)
+            callback.onToggleF9(newState)
+        }
+
+        view.findViewById<MaterialButton>(R.id.menuBtnStart).setOnClickListener {
+            dialog.dismiss()
+            callback.onReturnToStart()
+        }
+        view.findViewById<MaterialButton>(R.id.menuBtnUpdates).setOnClickListener {
+            dialog.dismiss()
+            callback.onCheckUpdates()
+        }
+        view.findViewById<MaterialButton>(R.id.menuBtnAbout).setOnClickListener {
+            dialog.dismiss()
+            callback.onShowAbout()
+        }
+        view.findViewById<MaterialButton>(R.id.menuBtnLogoff).setOnClickListener {
+            dialog.dismiss()
+            callback.onLogoffRequested()
+        }
+
+        dialog.show()
     }
 
     fun showScaleChooser(
@@ -47,7 +99,7 @@ class AppDialogs(private val context: Context) {
         val options = PreferencesRepository.SCALE_LABELS
         val selectedIndex = scales.indexOf(currentScale).coerceAtLeast(0)
 
-        AlertDialog.Builder(context)
+        MaterialAlertDialogBuilder(context, R.style.ThemeOverlay_AppAR_DarkDialog)
             .setTitle("Tamanho dos textos")
             .setSingleChoiceItems(options, selectedIndex) { dialog, selected ->
                 onScaleSelected(scales[selected])
@@ -58,7 +110,7 @@ class AppDialogs(private val context: Context) {
     }
 
     fun showReturnToStartConfirmation(onConfirm: () -> Unit) {
-        AlertDialog.Builder(context)
+        MaterialAlertDialogBuilder(context, R.style.ThemeOverlay_AppAR_DarkDialog)
             .setTitle("Voltar ao início?")
             .setMessage("A operação atual pode ser interrompida.")
             .setNegativeButton("Cancelar", null)
@@ -67,7 +119,7 @@ class AppDialogs(private val context: Context) {
     }
 
     fun showAboutDialog(versionName: String, versionCode: Long) {
-        AlertDialog.Builder(context)
+        MaterialAlertDialogBuilder(context, R.style.ThemeOverlay_AppAR_DarkDialog)
             .setTitle("SAP ALCAST")
             .setMessage("Versão instalada: $versionName (Build $versionCode)\n\n" +
                     "Interface simplificada para coletores Android com SAP ITS Mobile. A leitura física permanece sob controle do coletor.\n\n" +
@@ -77,7 +129,7 @@ class AppDialogs(private val context: Context) {
     }
 
     fun showLogoffConfirmation(onConfirm: () -> Unit) {
-        AlertDialog.Builder(context)
+        MaterialAlertDialogBuilder(context, R.style.ThemeOverlay_AppAR_DarkDialog)
             .setTitle("Sair do SAP?")
             .setMessage("A sessão deste coletor será limpa e a tela de entrada do SAP será aberta. Operações não salvas podem ser perdidas.")
             .setNegativeButton("Cancelar", null)

@@ -3,6 +3,8 @@ package com.example.appar.update
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -11,10 +13,12 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
+import com.example.appar.R
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
@@ -113,7 +117,7 @@ class AppUpdateManager(private val activity: Activity) {
     }
 
     private fun showUpdateDialog(info: UpdateInfo) {
-        val builder = AlertDialog.Builder(activity)
+        val builder = MaterialAlertDialogBuilder(activity, R.style.ThemeOverlay_AppAR_DarkDialog)
             .setTitle("Nova Atualização Disponível (${info.versionName})")
             .setMessage(
                 "Uma nova versão do SAP ALCAST está disponível para este coletor.\n\n" +
@@ -133,7 +137,7 @@ class AppUpdateManager(private val activity: Activity) {
     }
 
     private fun showAlreadyUpdatedDialog(versionCode: Long, versionName: String) {
-        AlertDialog.Builder(activity)
+        MaterialAlertDialogBuilder(activity, R.style.ThemeOverlay_AppAR_DarkDialog)
             .setTitle("Aplicativo Atualizado")
             .setMessage("Este coletor já está com a versão mais recente instalada ($versionName - código $versionCode).")
             .setPositiveButton("OK", null)
@@ -141,13 +145,19 @@ class AppUpdateManager(private val activity: Activity) {
     }
 
     private fun downloadAndInstallApk(info: UpdateInfo) {
+        val neonColor = ContextCompat.getColor(activity, R.color.sap_green_border)
         val progressBar = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
             isIndeterminate = false
             max = 100
             progress = 0
+            progressTintList = ColorStateList.valueOf(neonColor)
+            indeterminateTintList = ColorStateList.valueOf(neonColor)
+            progressBackgroundTintList = ColorStateList.valueOf(Color.parseColor("#2B3846"))
         }
         val statusText = TextView(activity).apply {
             text = "Iniciando download... 0%"
+            textSize = 14f
+            setTextColor(Color.parseColor("#C9D5E0"))
             setPadding(0, 24, 0, 0)
         }
         val container = LinearLayout(activity).apply {
@@ -157,7 +167,7 @@ class AppUpdateManager(private val activity: Activity) {
             addView(statusText)
         }
 
-        val progressDialog = AlertDialog.Builder(activity)
+        val progressDialog = MaterialAlertDialogBuilder(activity, R.style.ThemeOverlay_AppAR_DarkDialog)
             .setTitle("Baixando versão ${info.versionName}")
             .setView(container)
             .setCancelable(false)
@@ -245,7 +255,7 @@ class AppUpdateManager(private val activity: Activity) {
                     if (progressDialog.isShowing) {
                         progressDialog.dismiss()
                     }
-                    AlertDialog.Builder(activity)
+                    MaterialAlertDialogBuilder(activity, R.style.ThemeOverlay_AppAR_DarkDialog)
                         .setTitle("Falha no Download")
                         .setMessage("Não foi possível baixar a atualização:\n${e.localizedMessage ?: "Erro de conexão"}")
                         .setPositiveButton("Tentar Novamente") { _, _ -> downloadAndInstallApk(info) }
@@ -260,7 +270,7 @@ class AppUpdateManager(private val activity: Activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             if (!activity.packageManager.canRequestPackageInstalls()) {
                 pendingApkFile = apkFile
-                AlertDialog.Builder(activity)
+                MaterialAlertDialogBuilder(activity, R.style.ThemeOverlay_AppAR_DarkDialog)
                     .setTitle("Permissão Necessária")
                     .setMessage("Para atualizar automaticamente, autorize a instalação de aplicativos desta fonte na tela a seguir e depois volte ao app.")
                     .setCancelable(false)

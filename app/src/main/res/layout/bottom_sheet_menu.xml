@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_bottom_sheet_dark"
+    android:orientation="vertical"
+    android:paddingStart="18dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="18dp"
+    android:paddingBottom="22dp">
+
+    <View
+        android:layout_width="42dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="14dp"
+        android:background="@drawable/bg_sheet_handle" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="SAP ALCAST • Menu"
+        android:textColor="#FFFFFF"
+        android:textSize="17sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="14dp"
+        android:text="Controles da sessão e preferências do coletor"
+        android:textColor="#8FA3B5"
+        android:textSize="12sp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/menuBtnReload"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="8dp"
+        android:gravity="start|center_vertical"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:text="Recarregar SAP"
+        android:textAllCaps="false"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        app:backgroundTint="@color/btn_surface"
+        app:cornerRadius="12dp"
+        app:icon="@drawable/ic_refresh"
+        app:iconGravity="start"
+        app:iconPadding="12dp"
+        app:iconSize="20dp"
+        app:iconTint="#8FA3B5"
+        app:rippleColor="@color/btn_ripple_green"
+        app:strokeColor="@color/btn_stroke_subtle"
+        app:strokeWidth="1dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/menuBtnScale"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="8dp"
+        android:gravity="start|center_vertical"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:text="Tamanho dos textos"
+        android:textAllCaps="false"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        app:backgroundTint="@color/btn_surface"
+        app:cornerRadius="12dp"
+        app:icon="@drawable/ic_text_size"
+        app:iconGravity="start"
+        app:iconPadding="12dp"
+        app:iconSize="20dp"
+        app:iconTint="#8FA3B5"
+        app:rippleColor="@color/btn_ripple_green"
+        app:strokeColor="@color/btn_stroke_subtle"
+        app:strokeWidth="1dp" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/menuCardF9Toggle"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="8dp"
+        android:clickable="true"
+        android:focusable="true"
+        app:cardBackgroundColor="@color/btn_surface"
+        app:cardCornerRadius="12dp"
+        app:cardElevation="0dp"
+        app:rippleColor="@color/btn_ripple_green"
+        app:strokeColor="@color/btn_stroke_subtle"
+        app:strokeWidth="1dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="12dp">
+
+            <ImageView
+                android:id="@+id/menuIconF9"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="Tecla F9"
+                android:src="@drawable/ic_keyboard_key"
+                app:tint="#8FA3B5" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:text="Botão F9 na barra"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/menuSwitchF9"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="false"
+                android:focusable="false"
+                app:thumbTint="@color/switch_thumb_tint"
+                app:trackDecorationTint="#3B4B5B"
+                app:trackTint="@color/switch_track_tint" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/menuBtnStart"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="8dp"
+        android:gravity="start|center_vertical"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:text="Voltar ao início"
+        android:textAllCaps="false"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        app:backgroundTint="@color/btn_surface"
+        app:cornerRadius="12dp"
+        app:icon="@drawable/ic_home"
+        app:iconGravity="start"
+        app:iconPadding="12dp"
+        app:iconSize="20dp"
+        app:iconTint="#8FA3B5"
+        app:rippleColor="@color/btn_ripple_green"
+        app:strokeColor="@color/btn_stroke_subtle"
+        app:strokeWidth="1dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/menuBtnUpdates"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="8dp"
+        android:gravity="start|center_vertical"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:text="Verificar atualizações"
+        android:textAllCaps="false"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        app:backgroundTint="@color/btn_surface"
+        app:cornerRadius="12dp"
+        app:icon="@drawable/ic_update"
+        app:iconGravity="start"
+        app:iconPadding="12dp"
+        app:iconSize="20dp"
+        app:iconTint="#8FA3B5"
+        app:rippleColor="@color/btn_ripple_green"
+        app:strokeColor="@color/btn_stroke_subtle"
+        app:strokeWidth="1dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/menuBtnAbout"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="12dp"
+        android:gravity="start|center_vertical"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:text="Sobre o aplicativo"
+        android:textAllCaps="false"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        app:backgroundTint="@color/btn_surface"
+        app:cornerRadius="12dp"
+        app:icon="@drawable/ic_info"
+        app:iconGravity="start"
+        app:iconPadding="12dp"
+        app:iconSize="20dp"
+        app:iconTint="#8FA3B5"
+        app:rippleColor="@color/btn_ripple_green"
+        app:strokeColor="@color/btn_stroke_subtle"
+        app:strokeWidth="1dp" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginBottom="12dp"
+        android:background="#2B3846" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/menuBtnLogoff"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:gravity="start|center_vertical"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:text="Logoff do SAP"
+        android:textAllCaps="false"
+        android:textColor="#FCA5A5"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        app:backgroundTint="#2B1D24"
+        app:cornerRadius="12dp"
+        app:icon="@drawable/ic_power"
+        app:iconGravity="start"
+        app:iconPadding="12dp"
+        app:iconSize="20dp"
+        app:iconTint="#FCA5A5"
+        app:rippleColor="#33FCA5A5"
+        app:strokeColor="#7F2D3A"
+        app:strokeWidth="1.5dp" />
+
+</LinearLayout>

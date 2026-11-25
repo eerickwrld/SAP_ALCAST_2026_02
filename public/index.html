@@ -7,16 +7,23 @@
   <style>
     :root {
       --primary: #005696;
-      --primary-dark: #003a66;
-      --bg: #f4f6f9;
+      --bg: #f5f5f3;
       --card: #ffffff;
-      --text: #1e293b;
-      --subtext: #64748b;
-      --accent: #10b981;
+      --text: #18181b;
+      --subtext: #71717a;
+      --accent: #0f8a5f;
+      --pill-bg: #16161a;
+      --pill-progress: #373942;
+      --pill-muted: #8e8e98;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
     body {
-      background-color: var(--bg);
+      background: radial-gradient(circle at center, #ffffff 0%, #f3f3ef 100%);
       color: var(--text);
       display: flex;
       justify-content: center;
@@ -26,11 +33,12 @@
     }
     .card {
       background: var(--card);
-      max-width: 480px;
+      max-width: 460px;
       width: 100%;
-      border-radius: 16px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
-      padding: 32px 24px;
+      border-radius: 22px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.07);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      padding: 34px 26px 30px;
       text-align: center;
     }
     .logo-badge {
@@ -38,29 +46,31 @@
       background: #e0f2fe;
       color: var(--primary);
       font-weight: 700;
-      font-size: 13px;
+      font-size: 12px;
       letter-spacing: 1px;
       padding: 6px 14px;
-      border-radius: 20px;
-      margin-bottom: 16px;
+      border-radius: 999px;
+      margin-bottom: 14px;
     }
     h1 {
       font-size: 24px;
+      font-weight: 700;
       color: var(--text);
       margin-bottom: 8px;
+      letter-spacing: -0.02em;
     }
     p.desc {
       color: var(--subtext);
       font-size: 14px;
       line-height: 1.5;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
     }
     .version-box {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 24px;
+      border-radius: 14px;
+      padding: 13px 10px;
+      margin-bottom: 28px;
       display: flex;
       justify-content: space-around;
       align-items: center;
@@ -68,43 +78,19 @@
     .version-item {
       display: flex;
       flex-direction: column;
+      gap: 2px;
     }
     .version-item span:first-child {
       font-size: 11px;
       text-transform: uppercase;
       color: var(--subtext);
       font-weight: 600;
+      letter-spacing: 0.04em;
     }
     .version-item span:last-child {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       color: var(--primary);
-    }
-    .btn-download {
-      display: block;
-      width: 100%;
-      background: var(--primary);
-      color: #fff;
-      font-size: 16px;
-      font-weight: 600;
-      text-decoration: none;
-      padding: 16px 20px;
-      border-radius: 10px;
-      transition: background 0.2s, transform 0.1s;
-      margin-bottom: 14px;
-      box-shadow: 0 4px 12px rgba(0, 86, 150, 0.25);
-    }
-    .btn-download:hover {
-      background: var(--primary-dark);
-      transform: translateY(-1px);
-    }
-    .btn-download:active {
-      transform: translateY(0);
-    }
-    .note {
-      font-size: 12px;
-      color: var(--subtext);
-      line-height: 1.4;
     }
     .status-indicator {
       display: inline-block;
@@ -112,7 +98,183 @@
       height: 8px;
       background: var(--accent);
       border-radius: 50%;
-      margin-right: 6px;
+      margin-right: 5px;
+    }
+
+    /* --- Morphing Download Button --- */
+    .download-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+
+    .dl-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 60px;
+      width: 248px;
+      max-width: 100%;
+      border: none;
+      border-radius: 9999px;
+      background: var(--pill-bg);
+      color: #ffffff;
+      cursor: pointer;
+      overflow: hidden;
+      outline: none;
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.18), 0 4px 10px rgba(0, 0, 0, 0.12);
+      transition:
+        width 0.48s cubic-bezier(0.34, 1.35, 0.64, 1),
+        background-color 0.35s ease,
+        transform 0.18s ease,
+        box-shadow 0.3s ease;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .dl-btn:hover {
+      transform: translateY(-1.5px);
+      box-shadow: 0 18px 34px rgba(0, 0, 0, 0.22), 0 6px 12px rgba(0, 0, 0, 0.14);
+    }
+
+    .dl-btn:active {
+      transform: scale(0.975);
+    }
+
+    /* State widths & colors */
+    .dl-btn[data-state="idle"] {
+      width: 248px;
+      background: var(--pill-bg);
+    }
+
+    .dl-btn[data-state="downloading"] {
+      width: 286px;
+      background: var(--pill-bg);
+      cursor: default;
+    }
+
+    .dl-btn[data-state="downloading"]:hover,
+    .dl-btn[data-state="downloading"]:active {
+      transform: none;
+    }
+
+    .dl-btn[data-state="done"] {
+      width: 60px;
+      background: var(--accent);
+      box-shadow: 0 12px 26px rgba(15, 138, 95, 0.34);
+      cursor: default;
+    }
+
+    .dl-btn[data-state="open"] {
+      width: 138px;
+      background: var(--pill-bg);
+    }
+
+    /* Progress fill bar */
+    .dl-progress-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 0%;
+      background: var(--pill-progress);
+      opacity: 0;
+      transition: width 0.12s linear, opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .dl-btn[data-state="downloading"] .dl-progress-fill {
+      opacity: 1;
+    }
+
+    /* Inner state layers */
+    .dl-layer {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 22px;
+      opacity: 0;
+      transform: translateY(6px) scale(0.96);
+      pointer-events: none;
+      transition: opacity 0.24s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+
+    .dl-btn[data-state="idle"] .dl-layer-idle,
+    .dl-btn[data-state="downloading"] .dl-layer-downloading,
+    .dl-btn[data-state="done"] .dl-layer-done,
+    .dl-btn[data-state="open"] .dl-layer-open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .dl-layer-idle {
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 500;
+    }
+
+    .dl-size {
+      color: var(--pill-muted);
+      font-weight: 500;
+      margin-left: 2px;
+    }
+
+    .dl-layer-downloading {
+      justify-content: space-between;
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dl-percent {
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .dl-bytes {
+      color: #a1a1aa;
+      font-weight: 500;
+    }
+
+    .dl-layer-done svg {
+      width: 24px;
+      height: 24px;
+      stroke-dasharray: 32;
+      stroke-dashoffset: 32;
+    }
+
+    .dl-btn[data-state="done"] .dl-layer-done svg {
+      animation: checkDraw 0.38s 0.14s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes checkDraw {
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .dl-layer-open {
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .dl-caption {
+      margin-top: 14px;
+      font-size: 13.5px;
+      color: #8b8b93;
+      min-height: 20px;
+      transition: opacity 0.2s ease;
+    }
+
+    .note {
+      font-size: 12px;
+      color: var(--subtext);
+      line-height: 1.5;
     }
   </style>
 </head>
@@ -125,7 +287,7 @@
     <div class="version-box">
       <div class="version-item">
         <span>Versão</span>
-        <span id="versionName">3.0</span>
+        <span id="versionName">4.0 • Manhattan</span>
       </div>
       <div class="version-item">
         <span>Status</span>
@@ -133,28 +295,224 @@
       </div>
       <div class="version-item">
         <span>Build</span>
-        <span id="versionCode">v3</span>
+        <span id="versionCode">v14</span>
       </div>
     </div>
 
-    <a id="downloadBtn" href="#" class="btn-download">
-      📥 Baixar APK Oficial
-    </a>
+    <div class="download-stage">
+      <button id="downloadBtn" type="button" class="dl-btn" data-state="idle" aria-label="Baixar APK Oficial">
+        <span id="progressFill" class="dl-progress-fill"></span>
+
+        <!-- Estado 1: Download -->
+        <span class="dl-layer dl-layer-idle">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 4v11"></path>
+            <path d="M7.5 11.5L12 16l4.5-4.5"></path>
+            <path d="M5 19.5h14"></path>
+          </svg>
+          <span>Download</span>
+          <span id="fileSizeLabel" class="dl-size">6.0 MB</span>
+        </span>
+
+        <!-- Estado 2: Progresso -->
+        <span class="dl-layer dl-layer-downloading">
+          <span id="percentText" class="dl-percent">0%</span>
+          <span id="bytesText" class="dl-bytes">0.0 de 6.0 MB</span>
+        </span>
+
+        <!-- Estado 3: Concluído -->
+        <span class="dl-layer dl-layer-done">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </span>
+
+        <!-- Estado 4: Abrir -->
+        <span class="dl-layer dl-layer-open">
+          <span>Abrir</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17L17 7"></path>
+            <path d="M8 7h9v9"></path>
+          </svg>
+        </span>
+      </button>
+
+      <div id="downloadCaption" class="dl-caption">app-debug.apk</div>
+    </div>
 
     <p class="note">Após o download, toque no arquivo baixado para instalar.<br>Novas versões serão instaladas automaticamente pelo próprio aplicativo.</p>
   </div>
 
   <script>
-    fetch('/version.json?t=' + Date.now())
-      .then(res => res.json())
+    const DEFAULT_APK_URL = 'https://github.com/eerickwrld/SAP_ALCAST_2026_02/releases/download/v4.0/app-debug.apk';
+    const DEFAULT_SIZE_MB = 6.1;
+
+    let apkUrl = DEFAULT_APK_URL;
+    let fileName = 'app-debug.apk';
+    let totalSizeMB = DEFAULT_SIZE_MB;
+    let cachedBlobUrl = null;
+
+    const btn = document.getElementById('downloadBtn');
+    const progressFill = document.getElementById('progressFill');
+    const percentText = document.getElementById('percentText');
+    const bytesText = document.getElementById('bytesText');
+    const fileSizeLabel = document.getElementById('fileSizeLabel');
+    const caption = document.getElementById('downloadCaption');
+
+    function extractFileName(url) {
+      try {
+        const clean = url.split('?')[0];
+        const name = clean.substring(clean.lastIndexOf('/') + 1);
+        return name || 'app-debug.apk';
+      } catch (e) {
+        return 'app-debug.apk';
+      }
+    }
+
+    function setState(state, captionText) {
+      btn.setAttribute('data-state', state);
+      if (captionText !== undefined) {
+        caption.textContent = captionText;
+      }
+    }
+
+    function updateProgressUI(percent, loadedMB, totalMB) {
+      const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+      progressFill.style.width = clamped + '%';
+      percentText.textContent = clamped + '%';
+      bytesText.textContent = loadedMB.toFixed(1) + ' de ' + totalMB.toFixed(1) + ' MB';
+    }
+
+    function triggerBrowserDownload(href, name) {
+      // Usa iframe oculto para download remoto sem tirar o usuário da página (preserva toda a animação);
+      // para Blob local, usa link <a download> diretamente.
+      if (href.startsWith('blob:')) {
+        const link = document.createElement('a');
+        link.href = href;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        return;
+      }
+
+      let frame = document.getElementById('dlHiddenFrame');
+      if (!frame) {
+        frame = document.createElement('iframe');
+        frame.id = 'dlHiddenFrame';
+        frame.style.display = 'none';
+        document.body.appendChild(frame);
+      }
+      frame.src = href;
+    }
+
+    function finishAnimation() {
+      updateProgressUI(100, totalSizeMB, totalSizeMB);
+      setTimeout(() => {
+        setState('done', 'Salvo em Downloads');
+        setTimeout(() => {
+          setState('open', 'Salvo em Downloads');
+        }, 1250);
+      }, 220);
+    }
+
+    function runSmoothFallbackProgress() {
+      let progress = 0;
+      const startTime = performance.now();
+      const duration = 2200;
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(1, elapsed / duration);
+        // Curva suave desacelerando perto do final
+        progress = (1 - Math.pow(1 - t, 2.2)) * 100;
+        const currentMB = (progress / 100) * totalSizeMB;
+        updateProgressUI(progress, currentMB, totalSizeMB);
+
+        if (t < 1) {
+          requestAnimationFrame(step);
+        } else {
+          finishAnimation();
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    async function startDownload() {
+      setState('downloading', 'Baixando ' + fileName);
+      updateProgressUI(0, 0, totalSizeMB);
+
+      // Tenta baixar via stream para exibir progresso real;
+      // se CORS bloquear (comum no GitHub Releases), inicia download nativo com barra suave.
+      try {
+        const response = await fetch(apkUrl, { mode: 'cors' });
+        if (!response.ok || !response.body) {
+          throw new Error('Fallback para download direto');
+        }
+
+        const contentLength = parseInt(response.headers.get('Content-Length') || '0', 10);
+        if (contentLength > 0) {
+          totalSizeMB = contentLength / (1024 * 1024);
+          fileSizeLabel.textContent = totalSizeMB.toFixed(1) + ' MB';
+        }
+
+        const reader = response.body.getReader();
+        const chunks = [];
+        let receivedBytes = 0;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          receivedBytes += value.length;
+
+          const receivedMB = receivedBytes / (1024 * 1024);
+          const effectiveTotal = contentLength > 0 ? totalSizeMB : Math.max(totalSizeMB, receivedMB + 0.2);
+          const pct = contentLength > 0 ? (receivedBytes / contentLength) * 100 : Math.min(95, (receivedMB / effectiveTotal) * 100);
+          updateProgressUI(pct, receivedMB, effectiveTotal);
+        }
+
+        const blob = new Blob(chunks, { type: 'application/vnd.android.package-archive' });
+        if (cachedBlobUrl) URL.revokeObjectURL(cachedBlobUrl);
+        cachedBlobUrl = URL.createObjectURL(blob);
+        triggerBrowserDownload(cachedBlobUrl, fileName);
+        finishAnimation();
+      } catch (err) {
+        triggerBrowserDownload(apkUrl, fileName);
+        runSmoothFallbackProgress();
+      }
+    }
+
+    btn.addEventListener('click', () => {
+      const currentState = btn.getAttribute('data-state');
+      if (currentState === 'idle') {
+        startDownload();
+      } else if (currentState === 'open') {
+        triggerBrowserDownload(cachedBlobUrl || apkUrl, fileName);
+      }
+    });
+
+    fetch('./version.json?t=' + Date.now())
+      .then(res => {
+        if (!res.ok) throw new Error('version.json indisponível');
+        return res.json();
+      })
       .then(data => {
-        document.getElementById('versionName').textContent = data.versionName || '3.0';
-        document.getElementById('versionCode').textContent = 'v' + data.versionCode;
+        if (data.versionName) document.getElementById('versionName').textContent = data.versionName;
+        if (data.versionCode) document.getElementById('versionCode').textContent = 'v' + data.versionCode;
         if (data.apkUrl) {
-          document.getElementById('downloadBtn').href = data.apkUrl;
+          apkUrl = data.apkUrl;
+          fileName = extractFileName(apkUrl);
+          caption.textContent = fileName;
+        }
+        if (data.fileSizeMB) {
+          totalSizeMB = Number(data.fileSizeMB);
+          fileSizeLabel.textContent = totalSizeMB.toFixed(1) + ' MB';
         }
       })
-      .catch(err => console.log('Erro ao carregar version.json', err));
+      .catch(() => {
+        // Fallback silencioso quando aberto localmente via file://
+      });
   </script>
 </body>
 </html>
