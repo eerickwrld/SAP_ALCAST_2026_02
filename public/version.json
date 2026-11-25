@@ -1,7 +1,7 @@
 {
   "versionCode": 14,
   "versionName": "4.0 • Manhattan",
-  "apkUrl": "https://github.com/eerickwrld/SAP_ALCAST_2026_02/releases/download/v4.0/app-debug.apk",
+  "apkUrl": "https://github.com/eerickwrld/SAP_ALCAST_2026_02/releases/download/4.0/app-debug.apk",
   "releaseNotes": "Versão 4.0 • Manhattan: Nova grande versão! Novo ícone de leitor, layout de formulário e cartões redesenhados, suporte a tela cheia no Android 15+, botão F9 opcional e avanço automático de campos ao Confirmar.",
   "forceUpdate": false
 }
