@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
 import com.example.appar.R
 import com.example.appar.data.PreferencesRepository
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
@@ -36,8 +37,13 @@ class AppDialogs(private val context: Context) {
         val dialog = BottomSheetDialog(context)
         val view = LayoutInflater.from(context).inflate(R.layout.bottom_sheet_menu, null)
         dialog.setContentView(view)
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.behavior.skipCollapsed = true
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-        (view.parent as? android.view.View)?.setBackgroundColor(Color.TRANSPARENT)
+        dialog.window?.navigationBarColor = Color.parseColor("#19232D")
+        (view.parent as? android.view.View)?.setBackgroundResource(R.drawable.bg_bottom_sheet_dark)
+        dialog.findViewById<android.view.View>(com.google.android.material.R.id.design_bottom_sheet)
+            ?.setBackgroundResource(R.drawable.bg_bottom_sheet_dark)
 
         view.findViewById<MaterialButton>(R.id.menuBtnReload).setOnClickListener {
             dialog.dismiss()

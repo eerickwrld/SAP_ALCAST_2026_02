@@ -37,18 +37,28 @@ class SapWebViewClient(
     var lastFailedUrl: String? = null
         private set
 
+    var lastErrorMessage: String? = null
+        private set
+
     private var cacheMissRetried = false
 
     fun resetErrorState() {
         mainFrameFailed = false
         sessionExpired = false
         lastFailedUrl = null
+        lastErrorMessage = null
         cacheMissRetried = false
+    }
+
+    fun restoreErrorState(failed: Boolean, message: String?) {
+        mainFrameFailed = failed
+        lastErrorMessage = if (failed) message else null
     }
 
     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
         mainFrameFailed = false
         sessionExpired = false
+        lastErrorMessage = null
         listener.onPageStarted(tabIndex, url)
     }
 
@@ -82,6 +92,7 @@ class SapWebViewClient(
                 else ->
                     "Não foi possível abrir o SAP${if (description.isNotBlank()) " ($description)" else ""}. Tente novamente ou reabra do início."
             }
+            lastErrorMessage = errorMessage
             listener.onMainFrameError(tabIndex, errorMessage)
         }
     }
@@ -100,27 +111,20 @@ class SapWebViewClient(
         mainFrameFailed = true
         lastFailedUrl = url.ifBlank { view?.url }
 
-        if (status == 400 && (url.contains("its", ignoreCase = true) || url.contains("sap", ignoreCase = true))) {
+        val errorMessage = if (status == 400 && (url.contains("its", ignoreCase = true) || url.contains("sap", ignoreCase = true))) {
             // SAP ITS: "400 Session timed out or not found" — a sessão do servidor foi perdida
             sessionExpired = true
-            listener.onMainFrameError(
-                tabIndex,
-                "A sessão do SAP expirou ou foi perdida (400). Toque em TENTAR NOVAMENTE para reabrir o SAP."
-            )
+            "A sessão do SAP expirou ou foi perdida (400). Toque em TENTAR NOVAMENTE para reabrir o SAP."
         } else if (status in 401..499) {
             if (url.contains("its", ignoreCase = true)) {
                 sessionExpired = true
             }
-            listener.onMainFrameError(
-                tabIndex,
-                "Sessão ou acesso expirado no servidor ($status). Tente novamente ou reabra o SAP do início."
-            )
+            "Sessão ou acesso expirado no servidor ($status). Tente novamente ou reabra o SAP do início."
         } else {
-            listener.onMainFrameError(
-                tabIndex,
-                "Servidor SAP indisponível ($status). Tente novamente ou reabra do início."
-            )
+            "Servidor SAP indisponível ($status). Tente novamente ou reabra do início."
         }
+        lastErrorMessage = errorMessage
+        listener.onMainFrameError(tabIndex, errorMessage)
     }
 
     override fun onReceivedSslError(
@@ -158,27 +162,41 @@ class SapWebViewClient(
         }
         CookieManager.getInstance().flush()
 
-        // Auto-foco inteligente: posiciona o cursor no primeiro campo editável da tela do SAP para o leitor de código de barras
-        view?.evaluateJavascript(
-            """
-            (function() {
-                try {
-                    var inputs = document.querySelectorAll('input:not([type="hidden"]):not([readonly]):not([disabled])');
-                    for (var i = 0; i < inputs.length; i++) {
-                        var inp = inputs[i];
-                        var inpVal = (inp.value || '').trim();
-                        if (/^[EWIS]:\s/.test(inpVal)) continue;
-                        if (inp.offsetWidth > 0 || inp.offsetHeight > 0) {
-                            inp.focus({ preventScroll: true });
-                            if (inp.type === 'text') { inp.select(); }
-                            break;
-                        }
-                    }
-                } catch(e) {}
-            })();
-            """.trimIndent(),
-            null
-        )
+        if (!mainFrameFailed) {
+            listener.onPageFinished(tabIndex, url)
+        }
+
+        // Auto-foco inteligente após aplicar o layout Velocity: posiciona o cursor no primeiro
+        // campo editável real (ignorando botões, banners e campos ocultos) para o leitor de código de barras.
+        view?.postDelayed({
+            try {
+                view.requestFocus()
+                view.evaluateJavascript(
+                    """
+                    (function() {
+                        try {
+                            var selector = 'input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]):not([type="checkbox"]):not([type="radio"]):not([readonly]):not([disabled]), textarea:not([readonly]):not([disabled])';
+                            var inputs = document.querySelectorAll(selector);
+                            for (var i = 0; i < inputs.length; i++) {
+                                var inp = inputs[i];
+                                if (inp.classList && (inp.classList.contains('appar-msg-banner') || inp.classList.contains('appar-msg-input-hidden'))) continue;
+                                var inpVal = (inp.value || '').replace(/\u00a0/g, ' ').trim();
+                                if (/^[EWIS]:\s+\S/.test(inpVal)) continue;
+                                if (inp.offsetWidth > 0 || inp.offsetHeight > 0) {
+                                    inp.focus({ preventScroll: true });
+                                    if (inp.type === 'text' && inpVal.length > 0 && typeof inp.select === 'function') {
+                                        inp.select();
+                                    }
+                                    break;
+                                }
+                            }
+                        } catch(e) {}
+                    })();
+                    """.trimIndent(),
+                    null
+                )
+            } catch (_: Exception) {}
+        }, 120)
 
         // Oculta o teclado virtual automaticamente para que não cubra a tela em coletores industriais
         view?.postDelayed({
@@ -186,10 +204,6 @@ class SapWebViewClient(
                 val imm = view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
                 imm?.hideSoftInputFromWindow(view.windowToken, 0)
             } catch (_: Exception) {}
-        }, 150)
-
-        if (!mainFrameFailed) {
-            listener.onPageFinished(tabIndex, url)
-        }
+        }, 220)
     }
 }

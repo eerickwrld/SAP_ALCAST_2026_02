@@ -39,6 +39,7 @@
     </style>
 
     <style name="ThemeOverlay.AppAR.DarkDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="elevationOverlayEnabled">false</item>
         <item name="colorPrimary">@color/sap_green_border</item>
         <item name="colorSurface">#19232D</item>
         <item name="colorSurfaceContainerHigh">#19232D</item>
