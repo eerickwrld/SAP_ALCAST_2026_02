@@ -191,11 +191,11 @@ class MainActivity : AppCompatActivity(), SapWebViewClient.Listener, AppDialogs.
     }
 
     private fun setupWebViews() {
-        val initialScale1 = if (isLoginOrSsoUrl(currentUrlTab1)) 100 else prefsRepository.textScale
+        val initialScale1 = if (isLoginOrSsoUrl(currentUrlTab1)) 100 else resolveSapTextZoom(prefsRepository.textScale)
         sessionManager.configureDefaults(binding.sapWebView1, initialScale1)
         binding.sapWebView1.webViewClient = clientTab1
 
-        val initialScale2 = if (isLoginOrSsoUrl(currentUrlTab2)) 100 else prefsRepository.textScale
+        val initialScale2 = if (isLoginOrSsoUrl(currentUrlTab2)) 100 else resolveSapTextZoom(prefsRepository.textScale)
         sessionManager.configureDefaults(binding.sapWebView2, initialScale2)
         binding.sapWebView2.webViewClient = clientTab2
     }
@@ -725,17 +725,7 @@ class MainActivity : AppCompatActivity(), SapWebViewClient.Listener, AppDialogs.
             if (tabIndex == 1) currentUrlTab1 = url else currentUrlTab2 = url
         }
         val targetWebView = if (tabIndex == 1) binding.sapWebView1 else binding.sapWebView2
-        if (targetWebView.settings.textZoom != 100) {
-            targetWebView.settings.textZoom = 100
-        }
-        val isSap = !isLoginOrSsoUrl(url) && url?.contains("its", ignoreCase = true) == true
-        if (isSap) {
-            targetWebView.settings.loadWithOverviewMode = false
-            targetWebView.setInitialScale(100)
-        } else {
-            targetWebView.settings.loadWithOverviewMode = true
-            targetWebView.setInitialScale(0)
-        }
+        applyDynamicZoom(targetWebView, url, injectViewport = false)
 
         if (isSamlRedirectUrl(url)) {
             if (handlePossibleSamlLoop(tabIndex, targetWebView)) {
@@ -860,318 +850,116 @@ class MainActivity : AppCompatActivity(), SapWebViewClient.Listener, AppDialogs.
         return NetworkUtils.isNetworkAvailable(this)
     }
 
-    // --- Dynamic Zoom & Velocity-Style Centering ---
+    // --- Dynamic Zoom Management (100% on Login/SSO, Viewport + Balanced textZoom on SAP ITS Mobile) ---
 
-    private fun applyDynamicZoom(webView: WebView, url: String?) {
-        // Mantém textZoom em 100 para não distorcer as proporções em 'em' do SAP;
-        // nas telas do SAP, a escala e centralização são feitas via viewport + CSS responsivo.
-        if (webView.settings.textZoom != 100) {
-            webView.settings.textZoom = 100
+    private fun resolveSapTextZoom(scalePercent: Int): Int = when {
+        scalePercent <= 100 -> 100
+        scalePercent <= 120 -> 105
+        scalePercent <= 140 -> 110
+        scalePercent <= 160 -> 120
+        scalePercent <= 180 -> 130
+        else -> 135
+    }
+
+    private fun resolveSapViewportMultiplier(scalePercent: Int): Double = when {
+        scalePercent <= 85 -> 1.45
+        scalePercent <= 100 -> 1.25
+        scalePercent <= 120 -> 1.12
+        scalePercent <= 140 -> 1.04
+        else -> 1.0
+    }
+
+    private fun applyDynamicZoom(webView: WebView, url: String?, injectViewport: Boolean = true) {
+        val isLogin = isLoginOrSsoUrl(url)
+        val scalePercent = prefsRepository.textScale
+        val targetTextZoom = if (isLogin) 100 else resolveSapTextZoom(scalePercent)
+        webView.settings.loadWithOverviewMode = true
+        webView.settings.useWideViewPort = true
+        webView.setInitialScale(0)
+        if (webView.settings.textZoom != targetTextZoom) {
+            webView.settings.textZoom = targetTextZoom
         }
-        val isSap = !isLoginOrSsoUrl(url) && url?.contains("its", ignoreCase = true) == true
-        if (isSap) {
-            webView.settings.loadWithOverviewMode = false
-            webView.setInitialScale(100)
-            applySapVelocityLayout(webView, prefsRepository.textScale)
-        } else {
-            webView.settings.loadWithOverviewMode = true
-            webView.setInitialScale(0)
+
+        val isSapScreen = !isLogin && url?.contains("its", ignoreCase = true) == true
+        if (injectViewport && isSapScreen) {
+            val multiplier = resolveSapViewportMultiplier(scalePercent)
+            injectSapViewportFit(webView, multiplier)
         }
     }
 
-    private fun applySapVelocityLayout(webView: WebView, scalePercent: Int) {
-        val baseFontPx = (14.0 + (scalePercent - 100) * 0.075).coerceIn(12.5, 24.0)
-        val baseFontCss = String.format(java.util.Locale.US, "%.1f", baseFontPx)
-        val script = """
+    private fun injectSapViewportFit(webView: WebView, viewportMultiplier: Double) {
+        val js = """
             (function() {
                 try {
                     var form = document.getElementById('mobileform') || document.querySelector('form[name="mobileform"]');
-                    if (!form || !document.body) return;
+                    var area = document.querySelector('.MobileUserArea') || document.querySelector('.MobileSubScreen') || form;
+                    if (!area) return;
 
-                    var vp = document.querySelector('meta[name="viewport"]');
-                    if (!vp) {
-                        vp = document.createElement('meta');
-                        vp.name = 'viewport';
-                        document.head.appendChild(vp);
-                    }
-                    vp.content = 'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no';
+                    var contentW = window.__apparSapContentW;
+                    if (!contentW || !isFinite(contentW) || contentW < 280 || contentW > 960) {
+                        var areaRect = area.getBoundingClientRect();
+                        var baseLeft = (areaRect && isFinite(areaRect.left) && areaRect.width > 0) ? areaRect.left : 0;
+                        var maxRight = 0;
 
-                    // Limpeza idempotente de elementos gerados anteriormente
-                    var oldRestored = form.querySelectorAll('.appar-restored-fkeys, .appar-msg-mirror');
-                    for (var o = 0; o < oldRestored.length; o++) {
-                        if (oldRestored[o].parentNode) oldRestored[o].parentNode.removeChild(oldRestored[o]);
-                    }
-                    var hiddenMsgInputs = form.querySelectorAll('.appar-msg-input-hidden');
-                    for (var h = 0; h < hiddenMsgInputs.length; h++) {
-                        hiddenMsgInputs[h].classList.remove('appar-msg-input-hidden');
-                    }
+                        var nodes = area.querySelectorAll('input, button, select, textarea, a, .MobileButton, .MobileEdit, .MobileLabel, .MobileOutput, .MobileCheckBox, .MobileRadioButton');
+                        for (var i = 0; i < nodes.length; i++) {
+                            var el = nodes[i];
+                            var t = (el.getAttribute('type') || '').toLowerCase();
+                            if (t === 'hidden') continue;
+                            var r = el.getBoundingClientRect();
+                            if (!r || r.width <= 0 || r.height <= 0) continue;
+                            var tag = el.tagName;
+                            if (tag !== 'INPUT' && tag !== 'BUTTON' && tag !== 'SELECT' && tag !== 'TEXTAREA' && areaRect && areaRect.width > 0 && r.width >= areaRect.width - 2) {
+                                continue;
+                            }
+                            var rightEdge = r.right - baseLeft;
+                            if (rightEdge > maxRight) maxRight = rightEdge;
+                        }
 
-                    // Remove spans espaçadores invisíveis e linhas vazias do SAP ITS para liberar toda a largura
-                    var area = form.querySelector('.MobileUserArea, .MobileSubScreen') || form;
-                    var spans = area.querySelectorAll('span');
-                    for (var i = 0; i < spans.length; i++) {
-                        var sp = spans[i];
-                        if (sp.classList.contains('MobileLabel') || sp.classList.contains('MobileEdit')) continue;
-                        var txt = (sp.textContent || '').replace(/\u00a0/g, '').trim();
-                        if (sp.children.length === 0 && txt === '' && (sp.style.height === '1px' || sp.style.marginLeft)) {
-                            sp.classList.add('appar-hidden-spacer');
-                        }
-                    }
-
-                    // Normaliza &nbsp; nos botões SAP (permitindo quebra de linha) e marca botões de paginação (v / ^)
-                    var areaBtns = area.querySelectorAll('input[type="button"], input[type="submit"], button:not(.appar-clear-btn), input.MobileButton');
-                    var deposBtn = null;
-                    var listaBtn = null;
-                    for (var b = 0; b < areaBtns.length; b++) {
-                        var btnEl = areaBtns[b];
-                        btnEl.classList.remove('appar-pager-btn');
-                        if (btnEl.tagName === 'INPUT' && typeof btnEl.value === 'string' && btnEl.value.indexOf('\u00a0') !== -1) {
-                            btnEl.value = btnEl.value.replace(/\u00a0+/g, ' ').replace(/\s+/g, ' ').trim();
-                        }
-                        var btnLabel = (btnEl.value || btnEl.innerText || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
-                        var lowLabel = btnLabel.toLowerCase();
-                        var btnName = (btnEl.name || '').toLowerCase();
-                        if (/pg(dn|up)/.test(btnName) || /^(v|\^|pgdn|pgup)$/.test(lowLabel)) {
-                            btnEl.classList.add('appar-pager-btn');
-                        }
-                        if (lowLabel.indexOf('f1') === 0 && lowLabel.indexOf('depos') !== -1) {
-                            deposBtn = { fkey: 1, label: btnLabel };
-                        } else if (lowLabel.indexOf('f2') === 0 && lowLabel.indexOf('lista') !== -1) {
-                            listaBtn = { fkey: 2, label: btnLabel };
-                        }
-                    }
-
-                    // Destaca mensagens semânticas do SAP (E: erro, W: aviso, S: sucesso, I: info) ANTES do clear-btn
-                    // e cria espelho quebrável para <input readonly/disabled> para nunca truncar mensagens longas
-                    var msgNode = null;
-                    var allMsgNodes = area.querySelectorAll('input[type="text"], input.MobileEdit, input.MobileEditDisabled, span, div');
-                    for (var mn = 0; mn < allMsgNodes.length; mn++) {
-                        var elMsg = allMsgNodes[mn];
-                        if (elMsg.classList && (elMsg.classList.contains('appar-clear-btn') || elMsg.classList.contains('appar-input-wrap') || elMsg.classList.contains('appar-msg-mirror'))) continue;
-                        if (elMsg.tagName !== 'INPUT' && elMsg.children.length > 0) continue;
-                        elMsg.classList.remove('appar-msg-banner', 'appar-msg-error', 'appar-msg-warn', 'appar-msg-success', 'appar-msg-info');
-                        var rawMsg = (elMsg.value !== undefined && elMsg.value !== '' ? elMsg.value : elMsg.textContent || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
-                        var msgTypeClass = null;
-                        if (/^E:\s+\S/.test(rawMsg)) {
-                            msgTypeClass = 'appar-msg-error';
-                        } else if (/^W:\s+\S/.test(rawMsg)) {
-                            msgTypeClass = 'appar-msg-warn';
-                        } else if (/^S:\s+\S/.test(rawMsg)) {
-                            msgTypeClass = 'appar-msg-success';
-                        } else if (/^I:\s+\S/.test(rawMsg)) {
-                            msgTypeClass = 'appar-msg-info';
-                        }
-                        if (msgTypeClass) {
-                            if (!msgNode) msgNode = elMsg;
-                            elMsg.classList.add('appar-msg-banner', msgTypeClass);
-                            if (elMsg.tagName === 'INPUT' && (elMsg.readOnly || elMsg.disabled)) {
-                                var mirror = document.createElement('div');
-                                mirror.className = 'appar-msg-mirror appar-msg-banner ' + msgTypeClass;
-                                mirror.setAttribute('role', 'alert');
-                                mirror.textContent = rawMsg;
-                                if (elMsg.parentNode) {
-                                    elMsg.parentNode.insertBefore(mirror, elMsg.nextSibling);
+                        var cua = document.querySelector('.MobileCuaArea');
+                        if (cua) {
+                            var cuaRect = cua.getBoundingClientRect();
+                            var cuaLeft = (cuaRect && isFinite(cuaRect.left)) ? cuaRect.left : 0;
+                            var cuaNodes = cua.querySelectorAll('input, button, img, span, a');
+                            for (var j = 0; j < cuaNodes.length; j++) {
+                                var ce = cuaNodes[j];
+                                var cr = ce.getBoundingClientRect();
+                                if (!cr || cr.width <= 0 || cr.height <= 0) continue;
+                                if (cuaRect && cuaRect.width > 0 && cr.width >= cuaRect.width - 2 && ce.tagName !== 'INPUT' && ce.tagName !== 'BUTTON') {
+                                    continue;
                                 }
-                                elMsg.classList.add('appar-msg-input-hidden');
+                                var cRight = cr.right - cuaLeft;
+                                if (cRight > maxRight && cRight < 900) maxRight = cRight;
                             }
                         }
+
+                        contentW = (maxRight >= 280 && maxRight <= 960) ? maxRight : 538;
+                        window.__apparSapContentW = contentW;
                     }
 
-                    // Preserva F1 DePos / F2 Lista mesmo se outro botão (ex.: F7 Voltar) permanecer na tela de mensagem
-                    var isMenuScreen = !!area.querySelector('input[name*="-menu1"]');
-                    try {
-                        if (deposBtn || listaBtn) {
-                            var savedList = [];
-                            if (deposBtn) savedList.push(deposBtn);
-                            if (listaBtn) savedList.push(listaBtn);
-                            window.sessionStorage.setItem('appar_saved_fkeys', JSON.stringify(savedList));
-                            window.sessionStorage.setItem('appar_saved_fkeys_active', '1');
-                        } else if (
-                            window.sessionStorage.getItem('appar_saved_fkeys_active') === '1' &&
-                            msgNode &&
-                            !isMenuScreen
-                        ) {
-                            var restored = JSON.parse(window.sessionStorage.getItem('appar_saved_fkeys') || '[]');
-                            if (restored.length > 0) {
-                                var fkeyRow = document.createElement('div');
-                                fkeyRow.className = 'MobileRow appar-restored-fkeys ' + (restored.length === 1 ? 'appar-single-btn-row' : 'appar-multi-btn-row');
-                                for (var rf = 0; rf < restored.length; rf++) {
-                                    (function(item) {
-                                        var rb = document.createElement('input');
-                                        rb.type = 'button';
-                                        rb.className = 'MobileButton appar-restored-fkey-btn';
-                                        rb.value = item.label;
-                                        rb.addEventListener('click', function() {
-                                            if (typeof setFKey === 'function') {
-                                                setFKey(item.fkey);
-                                            } else if (typeof setOkCode === 'function') {
-                                                setOkCode('F' + item.fkey);
-                                            }
-                                        });
-                                        fkeyRow.appendChild(rb);
-                                    })(restored[rf]);
-                                }
-                                var msgRow = msgNode.closest ? msgNode.closest('.MobileRow') : null;
-                                if (msgRow && msgRow.parentNode) {
-                                    msgRow.parentNode.insertBefore(fkeyRow, msgRow);
-                                } else {
-                                    area.appendChild(fkeyRow);
-                                }
-                            }
-                        } else if (!msgNode) {
-                            window.sessionStorage.removeItem('appar_saved_fkeys_active');
-                        }
-                    } catch (storageErr) {}
+                    var fitWidth = Math.ceil(contentW + 6);
+                    var viewportWidth = Math.round(fitWidth * $viewportMultiplier);
+                    if (viewportWidth < 320) viewportWidth = 320;
+                    if (viewportWidth > 980) viewportWidth = 980;
 
-                    var rows = area.querySelectorAll('.MobileRow');
-                    for (var r = 0; r < rows.length; r++) {
-                        var row = rows[r];
-                        row.classList.remove('appar-empty-row', 'appar-single-btn-row', 'appar-multi-btn-row', 'appar-multi-field-row');
-                        var hasWidget = !!row.querySelector('input:not([type="hidden"]), select, textarea, button:not(.appar-clear-btn), a, img, table, .appar-msg-mirror');
-                        var rowTxt = (row.textContent || '').replace(/\u00a0/g, '').trim();
-                        if (!hasWidget && rowTxt === '') {
-                            row.classList.add('appar-empty-row');
-                            continue;
-                        }
-                        var rowBtns = row.querySelectorAll('input[type="button"], input[type="submit"], button:not(.appar-clear-btn), input.MobileButton');
-                        var rowInputs = row.querySelectorAll('input[type="text"]:not(.appar-msg-banner), input[type="password"], input[type="number"], input.MobileEdit:not(.appar-msg-banner), input.MobileEditDisabled:not(.appar-msg-banner), select, textarea');
-                        var rowLabels = row.querySelectorAll('.MobileLabel, label');
-                        var hasInput = rowInputs.length > 0;
-                        if (hasInput && (rowInputs.length >= 2 || rowLabels.length >= 2)) {
-                            row.classList.add('appar-multi-field-row');
-                        }
-                        if (!hasInput && rowBtns.length === 1) {
-                            row.classList.add('appar-single-btn-row');
-                        } else if (!hasInput && rowBtns.length > 1) {
-                            row.classList.add('appar-multi-btn-row');
-                        }
+                    var targetContent = 'width=' + viewportWidth;
+                    var existing = document.querySelectorAll('meta[name="viewport"]');
+                    if (existing.length === 1 && existing[0].getAttribute('content') === targetContent) {
+                        return;
                     }
-
-                    // Botão rápido de limpar (✕) dentro de campos de texto editáveis (excluindo banners)
-                    var editableInputs = area.querySelectorAll('input.MobileEdit, input[type="text"], input[type="number"], input[type="search"]');
-                    for (var ei = 0; ei < editableInputs.length; ei++) {
-                        (function(inp) {
-                            var inpType = (inp.getAttribute('type') || 'text').toLowerCase();
-                            if (inpType === 'hidden' || inpType === 'button' || inpType === 'submit' || inpType === 'checkbox' || inpType === 'radio') return;
-                            if (inp.readOnly || inp.disabled) return;
-                            if (inp.classList && (inp.classList.contains('appar-msg-banner') || inp.classList.contains('appar-msg-input-hidden'))) return;
-                            if (inp.offsetWidth === 0 && inp.offsetHeight === 0) return;
-
-                            var wrap = inp.parentNode;
-                            if (!wrap || !wrap.classList || !wrap.classList.contains('appar-input-wrap')) {
-                                var wasFocused = (document.activeElement === inp);
-                                wrap = document.createElement('span');
-                                wrap.className = 'appar-input-wrap';
-                                inp.parentNode.insertBefore(wrap, inp);
-                                wrap.appendChild(inp);
-
-                                var clearBtn = document.createElement('button');
-                                clearBtn.type = 'button';
-                                clearBtn.className = 'appar-clear-btn';
-                                clearBtn.setAttribute('aria-label', 'Limpar campo');
-                                clearBtn.tabIndex = -1;
-                                clearBtn.textContent = '\u00D7';
-                                wrap.appendChild(clearBtn);
-
-                                var syncClearState = function() {
-                                    if ((inp.value || '').length > 0 && !inp.readOnly && !inp.disabled) {
-                                        wrap.classList.add('has-value');
-                                    } else {
-                                        wrap.classList.remove('has-value');
-                                    }
-                                };
-
-                                clearBtn.addEventListener('mousedown', function(ev) {
-                                    ev.preventDefault();
-                                });
-                                clearBtn.addEventListener('click', function(ev) {
-                                    ev.preventDefault();
-                                    ev.stopPropagation();
-                                    inp.value = '';
-                                    syncClearState();
-                                    try {
-                                        inp.dispatchEvent(new Event('input', { bubbles: true }));
-                                        inp.dispatchEvent(new Event('change', { bubbles: true }));
-                                    } catch (e2) {}
-                                    inp.focus({ preventScroll: true });
-                                });
-
-                                inp.addEventListener('input', syncClearState);
-                                inp.addEventListener('change', syncClearState);
-                                inp.addEventListener('focus', syncClearState);
-                                inp.addEventListener('blur', syncClearState);
-                                if (wasFocused) {
-                                    inp.focus({ preventScroll: true });
-                                }
-                            }
-
-                            if ((inp.value || '').length > 0) {
-                                wrap.classList.add('has-value');
-                            } else {
-                                wrap.classList.remove('has-value');
-                            }
-                        })(editableInputs[ei]);
+                    for (var k = 0; k < existing.length; k++) {
+                        existing[k].parentNode.removeChild(existing[k]);
                     }
-
-                    var styleId = 'appar-velocity-style';
-                    var st = document.getElementById(styleId);
-                    if (!st) {
-                        st = document.createElement('style');
-                        st.id = styleId;
-                        document.head.appendChild(st);
-                    }
-                    st.textContent =
-                        'html { margin: 0 !important; padding: 0 !important; width: 100% !important; min-height: 100% !important; background-color: #F2F5F9 !important; }' +
-                        'body.MobileBody { margin: 0 !important; padding: 8px !important; box-sizing: border-box !important; width: 100% !important; min-height: 100vh !important; display: flex !important; flex-direction: column !important; align-items: stretch !important; background-color: #F2F5F9 !important; overflow-x: hidden !important; overflow-y: auto !important; }' +
-                        'form#mobileform { display: block !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; margin: auto 0 !important; padding: 14px !important; font-size: ${baseFontCss}px !important; background-color: #FFFFFF !important; border: 1px solid #CFD9E3 !important; border-radius: 18px !important; box-shadow: 0 2px 12px rgba(16, 24, 32, 0.08) !important; overflow-x: hidden !important; }' +
-                        'form#mobileform table.MobileCuaArea { width: 100% !important; margin-bottom: 14px !important; background-color: #19232D !important; border: 1px solid #2B3846 !important; border-radius: 12px !important; overflow: hidden !important; border-collapse: separate !important; border-spacing: 0 !important; }' +
-                        'form#mobileform table.MobileCuaArea tr, form#mobileform table.MobileCuaArea td { background-color: transparent !important; color: #FFFFFF !important; font-size: 1em !important; }' +
-                        'form#mobileform table.MobileCuaArea td { padding: 8px 12px !important; }' +
-                        'form#mobileform table.MobileCuaArea span, form#mobileform table.MobileCuaArea font, form#mobileform table.MobileCuaArea b, form#mobileform table.MobileCuaArea div { color: #FFFFFF !important; font-weight: 700 !important; background-color: transparent !important; }' +
-                        'form#mobileform table.MobileCuaArea td:nth-child(2) > * { display: none !important; }' +
-                        'form#mobileform table.MobileCuaArea td:nth-child(2) { text-align: right !important; vertical-align: middle !important; }' +
-                        'form#mobileform table.MobileCuaArea td:nth-child(2)::after { content: "RF • EWM"; display: inline-block; padding: 2px 8px; border-radius: 6px; background-color: #24303C; border: 1px solid #3B4B5B; color: #C6EF45; font-size: 0.72em; font-weight: 700; letter-spacing: 0.04em; }' +
-                        'form#mobileform table.MobileCuaArea tr:first-child td:first-child { border-top-left-radius: 12px !important; border-bottom-left-radius: 12px !important; }' +
-                        'form#mobileform table.MobileCuaArea tr:first-child td:last-child { border-top-right-radius: 12px !important; border-bottom-right-radius: 12px !important; }' +
-                        'form#mobileform .MobileUserArea, form#mobileform .MobileSubScreen { width: 100% !important; max-width: 100% !important; height: auto !important; min-height: 0 !important; box-sizing: border-box !important; white-space: normal !important; overflow-x: hidden !important; }' +
-                        'form#mobileform .MobileRow { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; width: 100% !important; min-height: 0 !important; margin: 0 0 10px 0 !important; padding: 0 !important; white-space: normal !important; box-sizing: border-box !important; }' +
-                        'form#mobileform .MobileRow:last-child { margin-bottom: 0 !important; }' +
-                        'form#mobileform .appar-hidden-spacer, form#mobileform .MobileRow.appar-empty-row, form#mobileform .appar-msg-input-hidden { display: none !important; margin: 0 !important; padding: 0 !important; height: 0 !important; }' +
-                        'form#mobileform .MobileUserArea .MobileLabel, form#mobileform .MobileSubScreen .MobileLabel, form#mobileform .MobileUserArea label, form#mobileform .MobileSubScreen label { width: auto !important; max-width: 100% !important; min-width: 4.8em !important; font-size: 0.94em !important; line-height: 1.3 !important; white-space: normal !important; word-break: break-word !important; color: #475A6E !important; font-weight: 600 !important; box-sizing: border-box !important; }' +
-                        'form#mobileform .MobileUserArea .MobileHeader, form#mobileform .MobileSubScreen .MobileHeader, form#mobileform .MobileUserArea .MobileMsg, form#mobileform .MobileSubScreen .MobileMsg { width: auto !important; max-width: 100% !important; min-width: 4.8em !important; font-size: 1.02em !important; line-height: 1.3 !important; white-space: normal !important; word-break: break-word !important; color: #101820 !important; font-weight: 700 !important; box-sizing: border-box !important; }' +
-                        'form#mobileform .MobileRow > span.MobileLabel:only-child { flex: 1 1 100% !important; }' +
-                        'form#mobileform .appar-input-wrap { position: relative !important; display: flex !important; align-items: center !important; flex: 1 1 110px !important; min-width: 64px !important; max-width: 100% !important; box-sizing: border-box !important; }' +
-                        'form#mobileform .MobileUserArea input.MobileEdit, form#mobileform .MobileSubScreen input.MobileEdit, form#mobileform .MobileUserArea input.MobileEditDisabled, form#mobileform .MobileSubScreen input.MobileEditDisabled, form#mobileform .MobileUserArea input[type="text"], form#mobileform .MobileSubScreen input[type="text"], form#mobileform .MobileUserArea input[type="password"], form#mobileform .MobileSubScreen input[type="password"], form#mobileform .MobileUserArea input[type="number"], form#mobileform .MobileSubScreen input[type="number"], form#mobileform .MobileUserArea select, form#mobileform .MobileSubScreen select, form#mobileform .MobileUserArea textarea, form#mobileform .MobileSubScreen textarea { flex: 1 1 110px !important; width: auto !important; min-width: 64px !important; max-width: 100% !important; min-height: 46px !important; height: auto !important; padding: 8px 14px !important; font-size: 1em !important; font-weight: 600 !important; line-height: 1.3 !important; box-sizing: border-box !important; border: 1.5px solid #CFD9E3 !important; border-radius: 14px !important; background-color: #F8FAFC !important; color: #101820 !important; }' +
-                        'form#mobileform .MobileUserArea .appar-input-wrap input, form#mobileform .MobileSubScreen .appar-input-wrap input, form#mobileform .appar-input-wrap input.MobileEdit { flex: 1 1 auto !important; width: 100% !important; min-width: 0 !important; padding: 8px 42px 8px 14px !important; }' +
-                        'form#mobileform .MobileRow.appar-multi-field-row .MobileLabel, form#mobileform .MobileRow.appar-multi-field-row label { min-width: 0 !important; flex: 0 0 auto !important; }' +
-                        'form#mobileform .MobileRow.appar-multi-field-row .appar-input-wrap, form#mobileform .MobileRow.appar-multi-field-row input.MobileEdit, form#mobileform .MobileRow.appar-multi-field-row input.MobileEditDisabled, form#mobileform .MobileRow.appar-multi-field-row input[type="text"] { flex: 1 1 72px !important; min-width: 56px !important; }' +
-                        'form#mobileform .appar-clear-btn { position: absolute !important; right: 8px !important; top: 50% !important; transform: translateY(-50%) !important; width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important; padding: 0 !important; margin: 0 !important; border: none !important; border-radius: 50% !important; background: #DCE4EC !important; color: #263747 !important; font-size: 17px !important; font-weight: 700 !important; line-height: 1 !important; display: none !important; align-items: center !important; justify-content: center !important; cursor: pointer !important; box-shadow: none !important; }' +
-                        'form#mobileform .appar-input-wrap.has-value .appar-clear-btn { display: flex !important; }' +
-                        'form#mobileform .appar-clear-btn:active { background: #C4D1DE !important; transform: translateY(-50%) scale(0.92) !important; }' +
-                        'form#mobileform .MobileUserArea input:focus, form#mobileform .MobileSubScreen input:focus, form#mobileform .MobileUserArea select:focus, form#mobileform .MobileSubScreen select:focus, form#mobileform .MobileUserArea textarea:focus, form#mobileform .MobileSubScreen textarea:focus { background-color: #FFFFFF !important; border-color: #23884A !important; box-shadow: 0 0 0 3px rgba(198, 239, 69, 0.35) !important; outline: none !important; }' +
-                        'form#mobileform .MobileUserArea input[readonly], form#mobileform .MobileSubScreen input[readonly], form#mobileform .MobileUserArea input[disabled], form#mobileform .MobileSubScreen input[disabled] { background-color: #EEF3F7 !important; border-color: #CFD9E3 !important; color: #263747 !important; }' +
-                        'form#mobileform .appar-msg-banner, form#mobileform .MobileUserArea input.appar-msg-banner:not(.appar-msg-input-hidden), form#mobileform .MobileSubScreen input.appar-msg-banner:not(.appar-msg-input-hidden) { display: block !important; width: 100% !important; flex: 1 1 100% !important; box-sizing: border-box !important; border-radius: 12px !important; padding: 10px 12px !important; font-weight: 700 !important; white-space: normal !important; word-break: break-word !important; overflow-wrap: break-word !important; height: auto !important; min-height: 44px !important; line-height: 1.35 !important; }' +
-                        'form#mobileform .MobileUserArea input.appar-msg-input-hidden, form#mobileform .MobileSubScreen input.appar-msg-input-hidden, form#mobileform .appar-msg-input-hidden { display: none !important; margin: 0 !important; padding: 0 !important; height: 0 !important; min-height: 0 !important; border: none !important; }' +
-                        'form#mobileform .appar-msg-error, form#mobileform .MobileUserArea input.appar-msg-error, form#mobileform .MobileSubScreen input.appar-msg-error { background-color: #FEF2F2 !important; border: 1.5px solid #EF4444 !important; color: #991B1B !important; }' +
-                        'form#mobileform .appar-msg-warn, form#mobileform .MobileUserArea input.appar-msg-warn, form#mobileform .MobileSubScreen input.appar-msg-warn { background-color: #FFFBEB !important; border: 1.5px solid #F59E0B !important; color: #92400E !important; }' +
-                        'form#mobileform .appar-msg-success, form#mobileform .MobileUserArea input.appar-msg-success, form#mobileform .MobileSubScreen input.appar-msg-success { background-color: #F0FDF4 !important; border: 1.5px solid #22C55E !important; color: #166534 !important; }' +
-                        'form#mobileform .appar-msg-info, form#mobileform .MobileUserArea input.appar-msg-info, form#mobileform .MobileSubScreen input.appar-msg-info { background-color: #EFF6FF !important; border: 1.5px solid #3B82F6 !important; color: #1E40AF !important; }' +
-                        'form#mobileform .MobileUserArea input.MobileButton, form#mobileform .MobileSubScreen input.MobileButton, form#mobileform .MobileUserArea input[type="button"], form#mobileform .MobileSubScreen input[type="button"], form#mobileform .MobileUserArea input[type="submit"], form#mobileform .MobileSubScreen input[type="submit"], form#mobileform .MobileUserArea button:not(.appar-clear-btn), form#mobileform .MobileSubScreen button:not(.appar-clear-btn) { flex: 1 1 42% !important; width: auto !important; max-width: 100% !important; min-height: 48px !important; height: auto !important; padding: 12px 14px !important; font-size: 1em !important; font-weight: 700 !important; line-height: 1.25 !important; white-space: normal !important; word-break: break-word !important; overflow-wrap: break-word !important; box-sizing: border-box !important; background: #F4F7FA !important; background-image: none !important; color: #19232D !important; border: 1.5px solid #CFD9E3 !important; border-radius: 12px !important; box-shadow: 0 1px 3px rgba(16, 24, 32, 0.06) !important; transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease !important; }' +
-                        'form#mobileform .MobileUserArea input.MobileButton:active, form#mobileform .MobileSubScreen input.MobileButton:active, form#mobileform .MobileUserArea input[type="button"]:active, form#mobileform .MobileSubScreen input[type="button"]:active, form#mobileform .MobileUserArea input[type="submit"]:active, form#mobileform .MobileSubScreen input[type="submit"]:active, form#mobileform .MobileUserArea button:not(.appar-clear-btn):active, form#mobileform .MobileSubScreen button:not(.appar-clear-btn):active { background: #E2ECF5 !important; border-color: #23884A !important; transform: scale(0.98) !important; }' +
-                        'form#mobileform .appar-single-btn-row input.MobileButton, form#mobileform .appar-single-btn-row input[type="button"], form#mobileform .appar-single-btn-row input[type="submit"], form#mobileform .appar-single-btn-row button:not(.appar-clear-btn) { flex: 1 1 100% !important; width: 100% !important; text-align: left !important; }' +
-                        'form#mobileform .appar-multi-btn-row input.MobileButton, form#mobileform .appar-multi-btn-row input[type="button"], form#mobileform .appar-multi-btn-row input[type="submit"], form#mobileform .appar-multi-btn-row button:not(.appar-clear-btn) { flex: 1 1 42% !important; text-align: center !important; }' +
-                        'form#mobileform .MobileUserArea input.appar-pager-btn, form#mobileform .MobileSubScreen input.appar-pager-btn { flex: 0 0 54px !important; width: 54px !important; min-width: 54px !important; max-width: 54px !important; padding: 10px 0 !important; text-align: center !important; }' +
-                        'form#mobileform table:not(.MobileCuaArea) { width: 100% !important; max-width: 100% !important; border-collapse: separate !important; border-spacing: 0 !important; border: 1px solid #CFD9E3 !important; border-radius: 12px !important; overflow: hidden !important; background-color: #FFFFFF !important; }' +
-                        'form#mobileform table:not(.MobileCuaArea) th { font-size: 0.9em !important; padding: 8px !important; background-color: #EEF3F7 !important; color: #19232D !important; font-weight: 700 !important; border-bottom: 1.5px solid #CFD9E3 !important; text-align: left !important; }' +
-                        'form#mobileform table:not(.MobileCuaArea) td { font-size: 0.92em !important; padding: 8px !important; border-bottom: 1px solid #E2E8F0 !important; color: #101820 !important; }' +
-                        'form#mobileform table:not(.MobileCuaArea) tr:nth-child(even) td { background-color: #F8FAFC !important; }' +
-                        'form#mobileform table:not(.MobileCuaArea) tr:last-child td { border-bottom: none !important; }';
-
-                    form.style.zoom = '1';
-                } catch(e) {}
+                    var head = document.head || document.getElementsByTagName('head')[0] || document.documentElement;
+                    var meta = document.createElement('meta');
+                    meta.name = 'viewport';
+                    meta.content = targetContent;
+                    head.appendChild(meta);
+                    window.scrollTo(0, 0);
+                } catch (e) {}
             })();
         """.trimIndent()
-        webView.evaluateJavascript(script, null)
+        webView.evaluateJavascript(js, null)
     }
 
     private fun isLoginOrSsoUrl(url: String?): Boolean {
@@ -1293,3 +1081,10 @@ class MainActivity : AppCompatActivity(), SapWebViewClient.Listener, AppDialogs.
         private val sharedTabCookieManager = TabCookieManager()
     }
 }
+
+
+
+//commit numero 5 mil
+//voltar versão antiga 01/12/26
+// 46991290539 ou erickwrld em caso de bugs
+//
